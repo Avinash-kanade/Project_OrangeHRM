@@ -1,30 +1,27 @@
 package com.orangehrm.base;
 
-import com.microsoft.playwright.Page;
-import com.orangehrm.factory.PlaywrightFactory;
-import com.orangehrm.listeners.TestListener;
-import org.testng.annotations.AfterMethod;
-import org.testng.annotations.BeforeMethod;
-import org.testng.annotations.Listeners;
+import com.microsoft.playwright.*;
+import org.testng.annotations.*;
 
-/**
- * Base class for all TestNG tests.
- * Manages per-test Playwright Chromium lifecycle and attaches {@link TestListener} for ExtentReports.
- */
-@Listeners(TestListener.class)
-public abstract class BaseTest {
+public class BaseTest {
+    protected Playwright pwEngine;
+    protected Browser hrmBrowser;
+    protected BrowserContext sessionCtx;
+    protected Page activeTab;
 
-    @BeforeMethod(alwaysRun = true)
-    public void setUp() {
-        PlaywrightFactory.initPage();
+    @BeforeMethod
+    public void initSession() {
+        pwEngine = Playwright.create();
+        hrmBrowser = pwEngine.chromium().launch(new BrowserType.LaunchOptions().setHeadless(false));
+        sessionCtx = hrmBrowser.newContext();
+        activeTab = sessionCtx.newPage();
+        activeTab.navigate("https://opensource-demo.orangehrmlive.com/");
     }
 
-    @AfterMethod(alwaysRun = true)
-    public void tearDown() {
-        PlaywrightFactory.close();
-    }
-
-    protected Page getPage() {
-        return PlaywrightFactory.getPage();
+    @AfterMethod
+    public void tearDownSession() {
+        if (sessionCtx != null) sessionCtx.close();
+        if (hrmBrowser != null) hrmBrowser.close();
+        if (pwEngine != null) pwEngine.close();
     }
 }
