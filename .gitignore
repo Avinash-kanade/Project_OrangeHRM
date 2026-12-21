@@ -1,0 +1,21 @@
+# Maven build output
+target/
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# Reports, traces, screenshots
+test-output/
+reports/
+screenshots/
+traces/
+storageState.json
+
+# OS files
+.DS_Store
+Thumbs.db
