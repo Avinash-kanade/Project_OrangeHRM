@@ -6,6 +6,7 @@
             <class name="com.orangehrm.tests.DashboardTest"/>
             <class name="com.orangehrm.tests.LeaveTest"/>
             <class name="com.orangehrm.tests.PimTest"/>
+            <class name="com.orangehrm.tests.AdminTest"/>
         </classes>
     </test>
 </suite>
