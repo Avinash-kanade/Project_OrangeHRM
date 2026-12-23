@@ -12,9 +12,9 @@ import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
-/**
- * Smoke tests for OrangeHRM authentication (login, validation, logout).
- */
+
+//Smoke tests for OrangeHRM authentication (login, validation, logout).
+
 public class LoginTest extends BaseTest {
 
     private void logStep(String message) {

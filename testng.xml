@@ -3,6 +3,8 @@
     <test name="Chromium Smoke Tests">
         <classes>
             <class name="com.orangehrm.tests.LoginTest"/>
+            <class name="com.orangehrm.tests.DashboardTest"/>
+            <class name="com.orangehrm.tests.LeaveTest"/>
         </classes>
     </test>
 </suite>
