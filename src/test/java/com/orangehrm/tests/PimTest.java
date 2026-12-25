@@ -1,17 +1,24 @@
 package com.orangehrm.tests;
 
 import com.aventstack.extentreports.Status;
+import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
 import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.assertions.PageAssertions;
-import com.orangehrm.base.BaseTest;
+import com.microsoft.playwright.options.WaitUntilState;
 import com.orangehrm.config.ConfigReader;
+import com.orangehrm.factory.PlaywrightFactory;
+import com.orangehrm.listeners.TestListener;
 import com.orangehrm.pages.DashboardPage;
 import com.orangehrm.pages.LoginPage;
 import com.orangehrm.pages.PimPage;
 import com.orangehrm.utils.ExtentReportManager;
 import org.testng.Assert;
+import org.testng.annotations.AfterClass;
+import org.testng.annotations.BeforeClass;
 import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.Listeners;
 import org.testng.annotations.Test;
 
 import java.io.IOException;
@@ -28,19 +35,30 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
  * Automated tests for the OrangeHRM PIM module (Employee List, Add Employee,
  * Search/Filters, Personal Details, Profile Picture, and Data Import).
  */
-public class PimTest extends BaseTest {
+@Listeners(TestListener.class)
+public class PimTest {
 
     private static final AtomicInteger SEQUENCE = new AtomicInteger(1);
     private static final Path PROFILE_PIC_PATH = Paths.get("src/test/resources/testdata/profile_pic.png");
     private static final Path VALID_CSV_PATH = Paths.get("src/test/resources/testdata/valid_employees.csv");
     private static final Path INVALID_CSV_PATH = Paths.get("src/test/resources/testdata/invalid_employees.csv");
 
+    private Page page;
     private PimPage pimPage;
+    private boolean onFreshPimPage;
     private String uniqueEmpId;
     private String qaFirstName;
 
+    private Page getPage() {
+        return page;
+    }
+
     private double timeoutMs() {
         return ConfigReader.getDouble("timeout.ms", 30000);
+    }
+
+    private double navTimeoutMs() {
+        return ConfigReader.getDouble("navigation.timeout.ms", Math.max(timeoutMs(), 120000));
     }
 
     private LocatorAssertions.IsVisibleOptions visibleWait() {
@@ -66,29 +84,53 @@ public class PimTest extends BaseTest {
         return String.format("%03d%03d", timePart, seqPart);
     }
 
-    @BeforeMethod(alwaysRun = true)
-    public void loginAndNavigateToPim() {
+    @BeforeClass(alwaysRun = true)
+    public void setUpClass() {
+        page = PlaywrightFactory.initPage();
+        page.setDefaultTimeout(timeoutMs());
+
         LoginPage loginPage = new LoginPage(getPage());
         DashboardPage dashboardPage = new DashboardPage(getPage());
         pimPage = new PimPage(getPage());
 
-        // Generate isolated synthetic employee data (Employee ID <= 10 chars)
-        String suffix = generateUniqueSuffix();
-        uniqueEmpId = "P" + suffix;
-        qaFirstName = "Qa" + suffix;
-
         String username = ConfigReader.get("default.username");
         String password = ConfigReader.get("default.password");
 
-        logStep("Logging in as " + username + " and navigating to PIM");
+        getPage().getByPlaceholder("Username").waitFor(new Locator.WaitForOptions().setTimeout(navTimeoutMs()));
         loginPage.login(username, password);
-        assertUrlMatches(".*/dashboard/index");
+        assertThat(getPage()).hasURL(
+                Pattern.compile(".*/dashboard/index"),
+                new PageAssertions.HasURLOptions().setTimeout(navTimeoutMs())
+        );
         assertThat(dashboardPage.heading()).isVisible(visibleWait());
 
         dashboardPage.navigateToSidebarModule("PIM");
         assertUrlMatches(".*/pim/viewEmployeeList");
         assertThat(pimPage.pimHeader()).isVisible(visibleWait());
         pimPage.waitForLoaderToDisappear();
+        onFreshPimPage = true;
+    }
+
+    @BeforeMethod(alwaysRun = true)
+    public void prepareEmployeeListPage() {
+        // Generate isolated synthetic employee data (Employee ID <= 10 chars)
+        String suffix = generateUniqueSuffix();
+        uniqueEmpId = "P" + suffix;
+        qaFirstName = "Qa" + suffix;
+
+        if (onFreshPimPage) {
+            onFreshPimPage = false;
+            return;
+        }
+
+        pimPage.navigateDirectly();
+        assertUrlMatches(".*/pim/viewEmployeeList");
+        assertThat(pimPage.pimHeader()).isVisible(visibleWait());
+    }
+
+    @AfterClass(alwaysRun = true)
+    public void tearDownClass() {
+        PlaywrightFactory.close();
     }
 
     // --- Employee List, Pagination, Sorting & Search Panel ---
@@ -179,14 +221,30 @@ public class PimTest extends BaseTest {
 
         assertThat(pimPage.toastMessage("Successfully Saved")).isVisible(visibleWait());
 
-        DashboardPage dashboardPage = new DashboardPage(getPage());
-        LoginPage loginPage = dashboardPage.logout();
-        assertUrlMatches(".*/auth/login");
+        // Verify new user login in an isolated BrowserContext so the Admin session stays active
+        BrowserContext userContext = null;
+        try {
+            userContext = getPage().context().browser().newContext();
+            Page userPage = userContext.newPage();
+            userPage.setDefaultTimeout(timeoutMs());
 
-        loginPage.login(newUsername, newPassword);
-        assertUrlMatches(".*/dashboard/index");
-        assertThat(dashboardPage.heading()).isVisible(visibleWait());
-        logStep("Verified newly created employee login account " + newUsername + " can sign in");
+            userPage.navigate(
+                    ConfigReader.get("base.url"),
+                    new Page.NavigateOptions().setWaitUntil(WaitUntilState.DOMCONTENTLOADED)
+            );
+            userPage.getByPlaceholder("Username").waitFor(new Locator.WaitForOptions().setTimeout(navTimeoutMs()));
+            DashboardPage userDashboard = new LoginPage(userPage).login(newUsername, newPassword);
+            assertThat(userPage).hasURL(
+                    Pattern.compile(".*/dashboard/index"),
+                    new PageAssertions.HasURLOptions().setTimeout(navTimeoutMs())
+            );
+            assertThat(userDashboard.heading()).isVisible(visibleWait());
+            logStep("Verified newly created employee login account " + newUsername + " can sign in");
+        } finally {
+            if (userContext != null) {
+                userContext.close();
+            }
+        }
     }
 
     @Test(priority = 8, description = "TC-PIM-040 & TC-PIM-041: Validation error when saving with blank First/Last Name")
@@ -298,8 +356,9 @@ public class PimTest extends BaseTest {
         assertThat(pimPage.changeProfilePictureHeading()).isVisible(visibleWait());
 
         pimPage.uploadFile(PROFILE_PIC_PATH)
-                .clickSaveButton();
+                .clickSaveWithoutLoaderWait();
         assertThat(pimPage.toastMessage("Successfully Updated")).isVisible(visibleWait());
+        pimPage.waitForLoaderToDisappear();
         logStep("Uploaded and updated employee profile picture");
     }
 

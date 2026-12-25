@@ -46,11 +46,11 @@ public class PimPage {
         this.employeeIdInput = inputGroupByLabel("Employee Id").locator("input");
         this.searchButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Search").setExact(true));
         this.resetButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Reset").setExact(true));
-        this.addButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Add").setExact(true));
+        this.addButton = page.locator("button").filter(new Locator.FilterOptions().setHasText(exactText("Add")));
         this.saveButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Save").setExact(true));
         this.uploadButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Upload").setExact(true));
         this.recordsFoundText = page.locator("span.oxd-text--span")
-                .filter(new Locator.FilterOptions().setHasText("Records Found"));
+                .filter(new Locator.FilterOptions().setHasText(Pattern.compile("Record(s)? Found")));
         this.employeeRows = page.locator(".oxd-table-body .oxd-table-card");
         this.searchFormContainer = page.locator(".oxd-table-filter-area");
         this.searchPanelToggleButton = page.locator(".oxd-table-filter-header-options button");
@@ -258,11 +258,13 @@ public class PimPage {
     }
 
     public PimPage sortByIdAscending() {
-        page.locator(".oxd-table-header-cell")
-                .filter(new Locator.FilterOptions().setHasText("Id"))
-                .locator(".oxd-table-header-sort-icon")
+        Locator idHeader = page.locator(".oxd-table-header-cell")
+                .filter(new Locator.FilterOptions().setHasText(Pattern.compile("^\\s*Id")))
+                .first();
+        idHeader.locator(".oxd-table-header-sort-icon").click();
+        idHeader.locator(".oxd-table-header-sort-dropdown-item")
+                .filter(new Locator.FilterOptions().setHasText(exactText("Ascending")))
                 .click();
-        page.getByRole(AriaRole.MENUITEM, new Page.GetByRoleOptions().setName("Ascending").setExact(true)).click();
         waitForLoaderToDisappear();
         return this;
     }
@@ -289,8 +291,13 @@ public class PimPage {
     }
 
     public PimPage clickSaveButton() {
-        saveButton.click();
+        saveButton.first().click();
         waitForLoaderToDisappear();
+        return this;
+    }
+
+    public PimPage clickSaveWithoutLoaderWait() {
+        saveButton.first().click();
         return this;
     }
 
@@ -385,7 +392,8 @@ public class PimPage {
     }
 
     public Locator dataImportHeading() {
-        return page.getByRole(AriaRole.HEADING, new Page.GetByRoleOptions().setName("Data Import"));
+        return page.locator(".orangehrm-main-title, h1, h2, h3, h4, h5, h6")
+                .filter(new Locator.FilterOptions().setHasText(exactText("Data Import")));
     }
 
     public PimPage clickUploadButton() {

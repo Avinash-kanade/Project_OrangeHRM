@@ -150,6 +150,30 @@ public class DashboardPage {
                         new Page.LocatorOptions().setHasText(exactText(title)))));
     }
 
+    public Locator widgetCanvas(String title) {
+        return widgetByName(title).locator("canvas");
+    }
+
+    public Locator widgetChartLegendItems(String title) {
+        return widgetByName(title).locator(".oxd-chart-legend li");
+    }
+
+    public Locator myActionItems() {
+        return widgetByName("My Actions").locator(".orangehrm-todo-list-item");
+    }
+
+    public Locator buzzPostCards() {
+        return widgetByName("Buzz Latest Posts").locator(".orangehrm-buzz-widget-card");
+    }
+
+    public Locator leaveTodayCards() {
+        return widgetByName("Employees on Leave Today").locator(".orangehrm-leave-card");
+    }
+
+    public Locator leaveTodayConfigIcon() {
+        return widgetByName("Employees on Leave Today").locator("i.bi-gear-fill");
+    }
+
     public Locator quickLaunchButtons() {
         return quickLaunchButtons;
     }
