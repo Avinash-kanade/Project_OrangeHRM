@@ -13,6 +13,7 @@ public class LoginPage {
     private final Locator usernameInput;
     private final Locator passwordInput;
     private final Locator loginButton;
+    private final Locator forgotPasswordLink;
     private final Locator errorAlert;
     private final Locator requiredFieldErrors;
 
@@ -21,6 +22,7 @@ public class LoginPage {
         this.usernameInput = page.getByPlaceholder("Username");
         this.passwordInput = page.getByPlaceholder("Password");
         this.loginButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Login"));
+        this.forgotPasswordLink = page.locator(".orangehrm-login-forgot-header");
         this.errorAlert = page.locator(".oxd-alert-content-text");
         this.requiredFieldErrors = page.locator(".oxd-input-field-error-message");
     }
@@ -39,6 +41,15 @@ public class LoginPage {
         loginButton.click();
     }
 
+    public DashboardPage submitPasswordWithEnter() {
+        passwordInput.press("Enter");
+        return new DashboardPage(page);
+    }
+
+    public void clickForgotPassword() {
+        forgotPasswordLink.click();
+    }
+
     public DashboardPage login(String username, String password) {
         enterUsername(username);
         enterPassword(password);
@@ -53,8 +64,30 @@ public class LoginPage {
         return this;
     }
 
+    public Locator usernameInput() {
+        return usernameInput;
+    }
+
+    public Locator passwordInput() {
+        return passwordInput;
+    }
+
     public Locator loginButton() {
         return loginButton;
+    }
+
+    public Locator forgotPasswordLink() {
+        return forgotPasswordLink;
+    }
+
+    public Locator resetPasswordHeading() {
+        return page.getByRole(AriaRole.HEADING, new Page.GetByRoleOptions().setName("Reset Password"));
+    }
+
+    public Locator fieldErrorFor(String fieldPlaceholder) {
+        return page.locator(".oxd-input-group")
+                .filter(new Locator.FilterOptions().setHas(page.getByPlaceholder(fieldPlaceholder)))
+                .locator(".oxd-input-field-error-message");
     }
 
     public Locator errorAlert() {
